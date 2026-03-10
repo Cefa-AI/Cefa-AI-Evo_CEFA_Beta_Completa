@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Evolution API Fix — Manager</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;font-size:14px}
+    .topbar{background:#1a1d27;border-bottom:1px solid #2d3149;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+    .topbar .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#fff}
+    .topbar .logo .accent{color:#4ade80}
+    .badge{font-size:12px;background:#4ade8022;color:#4ade80;padding:3px 10px;border-radius:99px;border:1px solid #4ade8044}
+    .authbar{background:#12151f;border-bottom:1px solid #1e2235;padding:10px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .authbar label{font-size:13px;color:#94a3b8}
+    .authbar input{background:#1a1d27;border:1px solid #2d3149;color:#e2e8f0;padding:7px 14px;border-radius:8px;font-size:13px;width:300px}
+    .authbar input:focus{outline:none;border-color:#4ade80}
+    .layout{display:flex;min-height:calc(100vh - 100px)}
+    .sidebar{width:215px;background:#12151f;border-right:1px solid #1e2235;padding:10px 0;flex-shrink:0;overflow-y:auto}
+    .nav-item{display:flex;align-items:center;gap:8px;padding:9px 18px;cursor:pointer;color:#94a3b8;font-size:13px;font-weight:500;transition:.15s}
+    .nav-item:hover,.nav-item.active{background:#1a1d27;color:#fff;border-right:3px solid #4ade80}
+    .nav-sep{font-size:10px;color:#475569;padding:14px 18px 5px;text-transform:uppercase;letter-spacing:.8px}
+    .main{flex:1;padding:24px;overflow:auto}
+    .card{background:#1a1d27;border:1px solid #2d3149;border-radius:14px;padding:22px;margin-bottom:20px}
+    .card h2{font-size:15px;color:#94a3b8;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;flex-shrink:0}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-grid.col1{grid-template-columns:1fr}
+    .field{display:flex;flex-direction:column;gap:5px}
+    .field label{font-size:12px;color:#64748b}
+    .field input,.field textarea,.field select{background:#12151f;border:1px solid #2d3149;color:#e2e8f0;padding:9px 12px;border-radius:8px;font-size:13px;width:100%}
+    .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:#4ade80}
+    .field textarea{resize:vertical;min-height:64px;font-family:inherit}
+    .btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:opacity .2s}
+    .btn:hover{opacity:.85}
+    .btn-green{background:#4ade80;color:#0f1117}
+    .btn-red{background:#f87171;color:#0f1117}
+    .btn-blue{background:#60a5fa;color:#0f1117}
+    .btn-gray{background:#334155;color:#e2e8f0}
+    .btn-sm{padding:6px 12px;font-size:12px}
+    .btn-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .inst-card{background:#12151f;border:1px solid #2d3149;border-radius:10px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+    .inst-name{font-size:15px;font-weight:700}
+    .inst-status{font-size:12px;display:flex;align-items:center;gap:5px;margin-top:3px}
+    .sdot{width:7px;height:7px;border-radius:50%}
+    .s-open{background:#4ade80}.s-qr{background:#facc15}.s-connecting{background:#60a5fa}.s-close{background:#f87171}
+    .inst-actions{display:flex;gap:7px}
+    .btn-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .btn-item{background:#12151f;border:1px solid #2d3149;border-radius:10px;padding:14px}
+    .btn-item-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .btn-item-header span{font-size:12px;font-weight:600;color:#94a3b8}
+    .tabs{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap}
+    .tab{padding:6px 13px;border-radius:8px;cursor:pointer;font-size:13px;background:#12151f;color:#64748b;border:1px solid #1e2235;transition:.15s}
+    .tab:hover{color:#e2e8f0}
+    .tab.active{background:#4ade8020;color:#4ade80;border-color:#4ade8040}
+    .res-box{background:#12151f;border:1px solid #2d3149;border-radius:10px;padding:14px;margin-top:14px;font-family:monospace;font-size:12px;color:#94a3b8;white-space:pre-wrap;max-height:200px;overflow:auto;display:none}
+    .res-box.show{display:block}
+    .res-ok{border-color:#4ade8040;color:#4ade80}
+    .res-err{border-color:#f8717140;color:#f87171}
+    .modal-ov{display:none;position:fixed;inset:0;background:#000000a0;z-index:100;align-items:center;justify-content:center}
+    .modal-ov.show{display:flex}
+    .modal{background:#1a1d27;border:1px solid #2d3149;border-radius:16px;padding:30px;text-align:center;max-width:340px;width:90%}
+    .modal h3{margin-bottom:18px;font-size:17px}
+    .modal img{width:240px;height:240px;border-radius:10px;background:#fff}
+    .modal p{margin-top:12px;font-size:12px;color:#94a3b8}
+    #toast{position:fixed;bottom:20px;right:20px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:10px 18px;border-radius:10px;font-size:13px;display:none;z-index:300}
+    .empty{text-align:center;padding:40px;color:#475569}
+    .section{display:none}.section.show{display:block}
+    code{background:#12151f;padding:2px 6px;border-radius:4px;font-size:12px}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" stroke="#4ade80" stroke-width="2"/><path d="M7 13l3 3 7-8" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Evolution API <span class="accent">Fix</span>
+  </div>
+  <div class="badge">v1.0.0 — Botões ✅ Webhooks ✅</div>
+</div>
+
+<div class="authbar">
+  <label>API Key:</label>
+  <input type="password" id="apikey" placeholder="Cole sua apikey aqui..."/>
+  <button class="btn btn-green" onclick="connect()">Conectar</button>
+  <span id="connStatus" style="font-size:12px;color:#475569"></span>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="nav-sep">Instâncias</div>
+    <div class="nav-item active" id="nav-instances" onclick="showSection('instances')">📱 Gerenciar</div>
+    <div class="nav-sep">Enviar Mensagem</div>
+    <div class="nav-item" id="nav-sendText" onclick="showSection('sendText')">💬 Texto</div>
+    <div class="nav-item" id="nav-sendButtons" onclick="showSection('sendButtons')">🔘 Botões</div>
+    <div class="nav-item" id="nav-sendList" onclick="showSection('sendList')">📋 Lista</div>
+    <div class="nav-item" id="nav-sendMedia" onclick="showSection('sendMedia')">🖼️ Mídia + Botões</div>
+    <div class="nav-item" id="nav-sendCarousel" onclick="showSection('sendCarousel')">🎠 Carousel</div>
+    <div class="nav-item" id="nav-sendAudio" onclick="showSection('sendAudio')">🎵 Áudio</div>
+    <div class="nav-item" id="nav-sendLocation" onclick="showSection('sendLocation')">📍 Localização</div>
+    <div class="nav-item" id="nav-sendContact" onclick="showSection('sendContact')">👤 Contato</div>
+    <div class="nav-sep">Configurações</div>
+    <div class="nav-item" id="nav-webhook" onclick="showSection('webhook')">🔗 Webhook</div>
+  </div>
+
+  <div class="main">
+
+    <!-- INSTANCES -->
+    <div class="section show" id="sec-instances">
+      <div class="card">
+        <h2><span class="dot"></span>Criar Nova Instância</h2>
+        <div style="display:flex;gap:10px">
+          <input type="text" id="newInst" placeholder="Nome da instância" style="flex:1;background:#12151f;border:1px solid #2d3149;color:#e2e8f0;padding:9px 14px;border-radius:8px;font-size:13px"/>
+          <button class="btn btn-green" onclick="createInstance()">Criar</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="dot"></span>Instâncias Ativas</h2>
+        <div id="instList"><div class="empty">Conecte-se com sua API Key primeiro.</div></div>
+      </div>
+    </div>
+
+    <!-- TEXTO -->
+    <div class="section" id="sec-sendText">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Texto</h2>
+        <div class="form-grid col1">
+          <div class="field"><label>Instância</label><select id="t-inst"></select></div>
+          <div class="field"><label>Número (DDI+DDD+número)</label><input type="text" id="t-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Mensagem</label><textarea id="t-text" placeholder="Olá! 👋"></textarea></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendText()">Enviar</button></div>
+        <div class="res-box" id="t-res"></div>
+      </div>
+    </div>
+
+    <!-- BOTÕES -->
+    <div class="section" id="sec-sendButtons">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Botões Interativos</h2>
+        <div class="tabs">
+          <div class="tab active" onclick="setBtnType('reply',this)">Reply</div>
+          <div class="tab" onclick="setBtnType('url',this)">URL</div>
+          <div class="tab" onclick="setBtnType('call',this)">Ligação</div>
+          <div class="tab" onclick="setBtnType('copy',this)">Copiar</div>
+          <div class="tab" onclick="setBtnType('pix',this)">PIX</div>
+          <div class="tab" onclick="setBtnType('mixed',this)">Mistos</div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="b-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="b-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Título</label><input type="text" id="b-title" placeholder="Como posso ajudar?"/></div>
+          <div class="field"><label>Descrição</label><input type="text" id="b-desc" placeholder="Escolha uma opção:"/></div>
+          <div class="field"><label>Rodapé (opcional)</label><input type="text" id="b-footer" placeholder="Atendimento automático"/></div>
+        </div>
+        <div style="margin-top:14px;font-size:12px;color:#64748b">Botões (máx. 3)</div>
+        <div class="btn-list" id="btnList"></div>
+        <div class="btn-row">
+          <button class="btn btn-gray btn-sm" onclick="addBtnField()">+ Botão</button>
+          <button class="btn btn-green" onclick="sendButtons()">Enviar</button>
+        </div>
+        <div class="res-box" id="b-res"></div>
+      </div>
+    </div>
+
+    <!-- LISTA -->
+    <div class="section" id="sec-sendList">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Lista Interativa</h2>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="l-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="l-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Título</label><input type="text" id="l-title" placeholder="Cardápio"/></div>
+          <div class="field"><label>Descrição</label><input type="text" id="l-desc" placeholder="Selecione uma opção:"/></div>
+          <div class="field"><label>Texto do Botão</label><input type="text" id="l-btnText" placeholder="Ver opções"/></div>
+          <div class="field"><label>Rodapé</label><input type="text" id="l-footer" placeholder=""/></div>
+        </div>
+        <div style="margin-top:12px" class="field">
+          <label>Seções (JSON)</label>
+          <textarea id="l-sections" style="min-height:160px;font-family:monospace;font-size:12px">[
+  {
+    "title": "Produtos",
+    "rows": [
+      { "rowId": "p1", "title": "Produto 1", "description": "R$ 10,00" },
+      { "rowId": "p2", "title": "Produto 2", "description": "R$ 20,00" }
+    ]
+  }
+]</textarea>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendList()">Enviar</button></div>
+        <div class="res-box" id="l-res"></div>
+      </div>
+    </div>
+
+    <!-- MÍDIA -->
+    <div class="section" id="sec-sendMedia">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Mídia (Imagem / Vídeo / Documento) com ou sem Botões</h2>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="m-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="m-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Tipo</label>
+            <select id="m-type"><option value="image">Imagem</option><option value="video">Vídeo</option><option value="document">Documento</option></select>
+          </div>
+          <div class="field"><label>URL da Mídia</label><input type="text" id="m-url" placeholder="https://exemplo.com/foto.jpg"/></div>
+          <div class="field"><label>Legenda</label><input type="text" id="m-caption" placeholder="Veja esta oferta!"/></div>
+          <div class="field"><label>Nome do arquivo (para documento)</label><input type="text" id="m-filename" placeholder="relatorio.pdf"/></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>Botões opcionais (JSON — mesmos tipos de sendButtons)</label>
+          <textarea id="m-buttons" style="font-family:monospace;font-size:12px;min-height:100px">[
+  { "type": "reply", "displayText": "Quero!", "id": "btn_sim" },
+  { "type": "url", "displayText": "Ver mais", "url": "https://meusite.com" }
+]</textarea>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendMedia()">Enviar</button></div>
+        <div class="res-box" id="m-res"></div>
+      </div>
+    </div>
+
+    <!-- CAROUSEL -->
+    <div class="section" id="sec-sendCarousel">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Carousel</h2>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="c-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="c-num" placeholder="5583999999999"/></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>Cards (JSON)</label>
+          <textarea id="c-cards" style="min-height:220px;font-family:monospace;font-size:12px">[
+  {
+    "header": "https://exemplo.com/img1.jpg",
+    "body": "Produto A — R$ 99,00",
+    "footer": "Frete grátis",
+    "buttons": [
+      { "type": "reply", "displayText": "Tenho interesse", "id": "card_1" },
+      { "type": "url", "displayText": "Ver fotos", "url": "https://meusite.com" }
+    ]
+  },
+  {
+    "header": "https://exemplo.com/img2.jpg",
+    "body": "Produto B — R$ 149,00",
+    "footer": "Frete grátis",
+    "buttons": [
+      { "type": "reply", "displayText": "Tenho interesse", "id": "card_2" },
+      { "type": "call", "displayText": "Ligar", "phoneNumber": "+5583999999999" }
+    ]
+  }
+]</textarea>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendCarousel()">Enviar</button></div>
+        <div class="res-box" id="c-res"></div>
+      </div>
+    </div>
+
+    <!-- ÁUDIO -->
+    <div class="section" id="sec-sendAudio">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Áudio (Mensagem de Voz)</h2>
+        <div class="form-grid col1">
+          <div class="field"><label>Instância</label><select id="au-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="au-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>URL do Áudio (.mp3, .ogg, .wav)</label><input type="text" id="au-url" placeholder="https://exemplo.com/audio.mp3"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendAudio()">Enviar</button></div>
+        <div class="res-box" id="au-res"></div>
+      </div>
+    </div>
+
+    <!-- LOCALIZAÇÃO -->
+    <div class="section" id="sec-sendLocation">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Localização</h2>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="lo-inst"></select></div>
+          <div class="field"><label>Número</label><input type="text" id="lo-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Latitude</label><input type="text" id="lo-lat" placeholder="-7.1195"/></div>
+          <div class="field"><label>Longitude</label><input type="text" id="lo-lng" placeholder="-34.845"/></div>
+          <div class="field"><label>Nome do local</label><input type="text" id="lo-name" placeholder="Shopping Manaíra"/></div>
+          <div class="field"><label>Endereço</label><input type="text" id="lo-addr" placeholder="Av. Flávio Ribeiro Coutinho"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendLocation()">Enviar</button></div>
+        <div class="res-box" id="lo-res"></div>
+      </div>
+    </div>
+
+    <!-- CONTATO -->
+    <div class="section" id="sec-sendContact">
+      <div class="card">
+        <h2><span class="dot"></span>Enviar Contato (vCard)</h2>
+        <div class="form-grid">
+          <div class="field"><label>Instância</label><select id="co-inst"></select></div>
+          <div class="field"><label>Número destino</label><input type="text" id="co-num" placeholder="5583999999999"/></div>
+          <div class="field"><label>Nome do contato</label><input type="text" id="co-name" placeholder="João Silva"/></div>
+          <div class="field"><label>Telefone do contato</label><input type="text" id="co-phone" placeholder="5583999999999"/></div>
+          <div class="field"><label>Empresa (opcional)</label><input type="text" id="co-org" placeholder="Empresa Ltda"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" onclick="sendContact()">Enviar</button></div>
+        <div class="res-box" id="co-res"></div>
+      </div>
+    </div>
+
+    <!-- WEBHOOK -->
+    <div class="section" id="sec-webhook">
+      <div class="card">
+        <h2><span class="dot"></span>Configurar Webhook por Instância</h2>
+        <div class="form-grid col1">
+          <div class="field"><label>Instância</label><select id="wh-inst"></select></div>
+          <div class="field"><label>URL do Webhook</label><input type="text" id="wh-url" placeholder="https://meusite.com/webhook"/></div>
+          <div class="field"><label>Eventos (separados por vírgula)</label><input type="text" id="wh-events" value="ALL" placeholder="ALL ou messages.upsert,connection.update"/></div>
+          <div class="field"><label>Status</label>
+            <select id="wh-enabled"><option value="true">✅ Ativado</option><option value="false">❌ Desativado</option></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-green" onclick="saveWebhook()">Salvar</button>
+          <button class="btn btn-gray" onclick="loadWebhook()">Carregar config atual</button>
+        </div>
+        <div class="res-box" id="wh-res"></div>
+        <div style="margin-top:16px;padding:12px;background:#12151f;border-radius:8px;font-size:12px;color:#64748b;line-height:1.8">
+          <strong style="color:#94a3b8">Eventos disponíveis:</strong><br/>
+          <code>ALL</code> — todos os eventos<br/>
+          <code>messages.upsert</code> — mensagens recebidas<br/>
+          <code>messages.update</code> — atualização de status (lido, entregue)<br/>
+          <code>connection.update</code> — conexão/desconexão<br/>
+          <code>qrcode.updated</code> — novo QR gerado
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-ov" id="qrModal">
+  <div class="modal">
+    <h3>📱 Escaneie o QR Code</h3>
+    <img id="qrImg" src="" alt="QR"/>
+    <p>WhatsApp → Dispositivos Conectados → Conectar dispositivo</p>
+    <div class="btn-row" style="justify-content:center;margin-top:16px">
+      <button class="btn btn-gray" onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const BASE = window.location.origin;
+let instances = [];
+let btnType = 'reply';
+let refreshInterval = null;
+
+function getKey(){ return document.getElementById('apikey').value.trim(); }
+
+function toast(msg, color='#4ade80'){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.borderColor = color;
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function apiFetch(path, method='GET', body=null){
+  const opts = { method, headers:{'apikey':getKey(),'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  try{ const r = await fetch(BASE+path, opts); return await r.json(); }
+  catch(e){ return {error: e.message}; }
+}
+
+function showRes(id, data){
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  el.className = 'res-box show ' + ((data.error || data.status >= 400) ? 'res-err' : 'res-ok');
+  el.textContent = JSON.stringify(data, null, 2);
+}
+
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('show'));
+  document.getElementById('sec-'+name).classList.add('show');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-'+name).classList.add('active');
+}
+
+async function connect(){
+  if(!getKey()){ toast('Cole sua API Key!','#f87171'); return; }
+  await loadInstances();
+}
+
+async function loadInstances(){
+  const data = await apiFetch('/instance/all');
+  if(!Array.isArray(data)){
+    document.getElementById('connStatus').textContent = '❌ Inválida';
+    toast('API Key inválida!','#f87171'); return;
+  }
+  instances = data;
+  document.getElementById('connStatus').textContent = `✅ ${data.length} instância(s)`;
+  renderInstances(data); updateSelects(data);
+  if(refreshInterval) clearInterval(refreshInterval);
+  refreshInterval = setInterval(async () => {
+    const d = await apiFetch('/instance/all');
+    if(Array.isArray(d)){ instances=d; renderInstances(d); updateSelects(d); }
+  }, 5000);
+}
+
+function renderInstances(list){
+  const el = document.getElementById('instList');
+  if(!list.length){ el.innerHTML = '<div class="empty">Nenhuma instância criada.</div>'; return; }
+  const lbl = {open:'🟢 Conectado',qr:'🟡 Aguardando QR',connecting:'🔵 Conectando',close:'🔴 Desconectado'};
+  el.innerHTML = list.map(i => `
+    <div class="inst-card">
+      <div>
+        <div class="inst-name">${i.instanceName}</div>
+        <div class="inst-status"><span class="sdot s-${i.status}"></span>${lbl[i.status]||i.status}</div>
+      </div>
+      <div class="inst-actions">
+        ${i.status==='qr'?`<button class="btn btn-blue btn-sm" onclick="showQr('${i.instanceName}')">Ver QR</button>`:''}
+        ${i.status==='open'?`<button class="btn btn-gray btn-sm" onclick="restartInst('${i.instanceName}')">Reiniciar</button>`:''}
+        <button class="btn btn-red btn-sm" onclick="deleteInst('${i.instanceName}')">Remover</button>
+      </div>
+    </div>`).join('');
+}
+
+function updateSelects(list){
+  const ids = ['t-inst','b-inst','l-inst','m-inst','c-inst','au-inst','lo-inst','co-inst','wh-inst'];
+  const connected = list.filter(i => i.status === 'open');
+  ids.forEach(id => {
+    const sel = document.getElementById(id); if(!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— selecione instância —</option>'
+      + connected.map(i => `<option value="${i.instanceName}">${i.instanceName}</option>`).join('');
+    if(cur) sel.value = cur;
+  });
+}
+
+async function createInstance(){
+  const name = document.getElementById('newInst').value.trim();
+  if(!name){ toast('Digite o nome!','#f87171'); return; }
+  const r = await apiFetch(`/instance/create/${name}`, 'POST');
+  if(r.status==='created'){ toast(`"${name}" criada!`); document.getElementById('newInst').value=''; loadInstances(); }
+  else toast(r.error||'Erro','#f87171');
+}
+
+async function deleteInst(name){
+  if(!confirm(`Remover "${name}"?`)) return;
+  const r = await apiFetch(`/instance/delete/${name}`, 'DELETE');
+  if(r.status==='deleted'){ toast(`"${name}" removida.`); loadInstances(); }
+  else toast(r.error||'Erro','#f87171');
+}
+
+async function restartInst(name){
+  const r = await apiFetch(`/instance/restart/${name}`, 'PUT');
+  toast(r.status==='restarting' ? `"${name}" reiniciando...` : (r.error||'Erro'), r.status==='restarting'?'#4ade80':'#f87171');
+  setTimeout(loadInstances, 3000);
+}
+
+async function showQr(name){
+  const r = await apiFetch(`/instance/qr/${name}`);
+  if(r.qr){ document.getElementById('qrImg').src = r.qr; document.getElementById('qrModal').classList.add('show'); }
+  else toast('QR não disponível ainda...','#facc15');
+}
+function closeModal(){ document.getElementById('qrModal').classList.remove('show'); }
+
+// ── SEND TEXT ─────────────────────────────────────────────────────────────────
+async function sendText(){
+  const inst = document.getElementById('t-inst').value;
+  const body = {number:document.getElementById('t-num').value, text:document.getElementById('t-text').value};
+  if(!inst||!body.number||!body.text){ toast('Preencha todos os campos!','#f87171'); return; }
+  showRes('t-res', await apiFetch(`/message/sendText/${inst}`, 'POST', body));
+}
+
+// ── BOTÕES ────────────────────────────────────────────────────────────────────
+function setBtnType(type, el){
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active'); btnType = type;
+  document.getElementById('btnList').innerHTML = ''; addBtnField();
+}
+
+function getBtnFields(){
+  if(btnType==='reply') return `<div class="form-grid"><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Opção 1"/></div><div class="field"><label>ID</label><input class="bf bf-id" placeholder="btn_1"/></div></div>`;
+  if(btnType==='url')   return `<div class="form-grid"><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Acessar site"/></div><div class="field"><label>URL</label><input class="bf bf-url" placeholder="https://meusite.com"/></div></div>`;
+  if(btnType==='call')  return `<div class="form-grid"><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Ligar agora"/></div><div class="field"><label>Telefone</label><input class="bf bf-phoneNumber" placeholder="+5583999999999"/></div></div>`;
+  if(btnType==='copy')  return `<div class="form-grid"><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Copiar código"/></div><div class="field"><label>Código</label><input class="bf bf-copyCode" placeholder="PROMO2025"/></div></div>`;
+  if(btnType==='pix')   return `<div class="form-grid"><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Pagar PIX"/></div><div class="field"><label>Nome</label><input class="bf bf-name" placeholder="João Silva"/></div><div class="field"><label>Tipo</label><select class="bf bf-keyType"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Aleatória</option></select></div><div class="field"><label>Chave PIX</label><input class="bf bf-key" placeholder="000.000.000-00"/></div></div>`;
+  if(btnType==='mixed') return `<div class="form-grid"><div class="field"><label>Tipo</label><select class="bf bf-type"><option value="reply">Reply</option><option value="url">URL</option><option value="call">Ligação</option><option value="copy">Copiar</option></select></div><div class="field"><label>Texto</label><input class="bf bf-displayText" placeholder="Texto do botão"/></div><div class="field" style="grid-column:1/-1"><label>Valor (id/url/telefone/código)</label><input class="bf bf-val" placeholder="Ex: btn_1 ou https://..."/></div></div>`;
+}
+
+function addBtnField(){
+  const list = document.getElementById('btnList');
+  if(list.children.length >= 3){ toast('Máx. 3 botões!','#f87171'); return; }
+  const d = document.createElement('div'); d.className = 'btn-item';
+  d.innerHTML = `<div class="btn-item-header"><span>Botão ${list.children.length+1}</span><button class="btn btn-red btn-sm" onclick="this.closest('.btn-item').remove()">✕</button></div>${getBtnFields()}`;
+  list.appendChild(d);
+}
+
+function collectButtons(){
+  return Array.from(document.querySelectorAll('#btnList .btn-item')).map(item => {
+    const g = cls => item.querySelector('.'+cls)?.value||'';
+    if(btnType==='reply') return {type:'reply',displayText:g('bf-displayText'),id:g('bf-id')};
+    if(btnType==='url')   return {type:'url',displayText:g('bf-displayText'),url:g('bf-url')};
+    if(btnType==='call')  return {type:'call',displayText:g('bf-displayText'),phoneNumber:g('bf-phoneNumber')};
+    if(btnType==='copy')  return {type:'copy',displayText:g('bf-displayText'),copyCode:g('bf-copyCode')};
+    if(btnType==='pix')   return {type:'pix',displayText:g('bf-displayText'),name:g('bf-name'),keyType:g('bf-keyType'),key:g('bf-key')};
+    if(btnType==='mixed'){
+      const t=g('bf-type'),v=g('bf-val');
+      if(t==='reply') return {type:'reply',displayText:g('bf-displayText'),id:v};
+      if(t==='url')   return {type:'url',displayText:g('bf-displayText'),url:v};
+      if(t==='call')  return {type:'call',displayText:g('bf-displayText'),phoneNumber:v};
+      if(t==='copy')  return {type:'copy',displayText:g('bf-displayText'),copyCode:v};
+    }
+  });
+}
+
+async function sendButtons(){
+  const inst = document.getElementById('b-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  const buttons = collectButtons();
+  if(!buttons.length){ toast('Adicione pelo menos 1 botão!','#f87171'); return; }
+  const body = {
+    number:document.getElementById('b-num').value,
+    title:document.getElementById('b-title').value,
+    description:document.getElementById('b-desc').value,
+    footer:document.getElementById('b-footer').value,
+    buttons
+  };
+  showRes('b-res', await apiFetch(`/message/sendButtons/${inst}`, 'POST', body));
+}
+
+// ── LISTA ─────────────────────────────────────────────────────────────────────
+async function sendList(){
+  const inst = document.getElementById('l-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  let sections;
+  try{ sections = JSON.parse(document.getElementById('l-sections').value); }
+  catch(e){ toast('JSON inválido nas seções!','#f87171'); return; }
+  showRes('l-res', await apiFetch(`/message/sendList/${inst}`, 'POST', {
+    number:document.getElementById('l-num').value,
+    title:document.getElementById('l-title').value,
+    description:document.getElementById('l-desc').value,
+    footer:document.getElementById('l-footer').value,
+    buttonText:document.getElementById('l-btnText').value,
+    sections
+  }));
+}
+
+// ── MÍDIA ─────────────────────────────────────────────────────────────────────
+async function sendMedia(){
+  const inst = document.getElementById('m-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  let buttons = [];
+  try{ const raw = document.getElementById('m-buttons').value.trim(); if(raw) buttons = JSON.parse(raw); }
+  catch(e){ toast('JSON inválido nos botões!','#f87171'); return; }
+  showRes('m-res', await apiFetch(`/message/sendMedia/${inst}`, 'POST', {
+    number:document.getElementById('m-num').value,
+    mediaType:document.getElementById('m-type').value,
+    mediaUrl:document.getElementById('m-url').value,
+    caption:document.getElementById('m-caption').value,
+    fileName:document.getElementById('m-filename').value,
+    buttons
+  }));
+}
+
+// ── CAROUSEL ─────────────────────────────────────────────────────────────────
+async function sendCarousel(){
+  const inst = document.getElementById('c-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  let cards;
+  try{ cards = JSON.parse(document.getElementById('c-cards').value); }
+  catch(e){ toast('JSON inválido nos cards!','#f87171'); return; }
+  showRes('c-res', await apiFetch(`/message/sendCarousel/${inst}`, 'POST', {number:document.getElementById('c-num').value, cards}));
+}
+
+// ── ÁUDIO ─────────────────────────────────────────────────────────────────────
+async function sendAudio(){
+  const inst = document.getElementById('au-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  showRes('au-res', await apiFetch(`/message/sendWhatsAppAudio/${inst}`, 'POST', {
+    number:document.getElementById('au-num').value,
+    audioUrl:document.getElementById('au-url').value,
+    ptt:true
+  }));
+}
+
+// ── LOCALIZAÇÃO ───────────────────────────────────────────────────────────────
+async function sendLocation(){
+  const inst = document.getElementById('lo-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  showRes('lo-res', await apiFetch(`/message/sendLocation/${inst}`, 'POST', {
+    number:document.getElementById('lo-num').value,
+    lat:document.getElementById('lo-lat').value,
+    lng:document.getElementById('lo-lng').value,
+    name:document.getElementById('lo-name').value,
+    address:document.getElementById('lo-addr').value
+  }));
+}
+
+// ── CONTATO ───────────────────────────────────────────────────────────────────
+async function sendContact(){
+  const inst = document.getElementById('co-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  showRes('co-res', await apiFetch(`/message/sendContact/${inst}`, 'POST', {
+    number:document.getElementById('co-num').value,
+    contact:{
+      fullName:document.getElementById('co-name').value,
+      phoneNumber:document.getElementById('co-phone').value,
+      organization:document.getElementById('co-org').value
+    }
+  }));
+}
+
+// ── WEBHOOK ───────────────────────────────────────────────────────────────────
+async function saveWebhook(){
+  const inst = document.getElementById('wh-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  const eventsRaw = document.getElementById('wh-events').value;
+  const events = eventsRaw.split(',').map(e => e.trim()).filter(Boolean);
+  showRes('wh-res', await apiFetch(`/webhook/set/${inst}`, 'PUT', {
+    url: document.getElementById('wh-url').value,
+    events,
+    enabled: document.getElementById('wh-enabled').value === 'true'
+  }));
+}
+
+async function loadWebhook(){
+  const inst = document.getElementById('wh-inst').value;
+  if(!inst){ toast('Selecione uma instância!','#f87171'); return; }
+  const r = await apiFetch(`/webhook/find/${inst}`);
+  showRes('wh-res', r);
+  if(r.webhook){
+    document.getElementById('wh-url').value = r.webhook.url || '';
+    document.getElementById('wh-events').value = (r.webhook.events||[]).join(',');
+    document.getElementById('wh-enabled').value = String(r.webhook.enabled);
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+addBtnField();
+</script>
+</body>
+</html>

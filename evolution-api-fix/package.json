@@ -1,0 +1,30 @@
+{
+  "name": "evolution-api-fix",
+  "version": "1.0.0",
+  "description": "WhatsApp REST API with full button, list and carousel support — based on Baileys",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "keywords": ["whatsapp", "api", "baileys", "buttons", "evolution"],
+  "license": "MIT",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "pino": "^8.15.0",
+    "pino-pretty": "^10.2.0",
+    "qrcode": "^1.5.3",
+    "axios": "^1.6.0",
+    "node-cache": "^5.1.2",
+    "helmet": "^7.1.0",
+    "express-rate-limit": "^7.1.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

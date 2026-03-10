@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  evolution-api-fix:
+    build: .
+    container_name: evolution-api-fix
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - GLOBAL_API_KEY=troque-por-sua-chave-secreta
+      - PORT=8080
+      - SESSIONS_DIR=/app/sessions
+      - LOG_LEVEL=info
+    volumes:
+      - sessions_data:/app/sessions
+
+volumes:
+  sessions_data:
